@@ -5,7 +5,7 @@ const WIN_WIDTH = 480;
 const CAR_WIDTH = 32;
 const CAR_HEIGHT = 32;
 const ENEMY_COUNT = 3;
-const HORIZON_Y = 50;
+const HORIZON_Y = 0;
 
 // Game object to hold all state
 const game = {
@@ -31,6 +31,9 @@ const game = {
         boost: { active: false, duration: 0, count: 0 },
         slowMo: { active: false, duration: 0, count: 0 }
     },
+    
+    // Ability queue for stacking
+    abilityQueue: [],
     
     // Visual effects
     orbs: [],
@@ -113,18 +116,10 @@ function handleKeyDown(e) {
         endGame();
     }
     
-    // Ability activation
+    // Ability activation with stacking system
     if (game.running) {
-        if (e.key === ' ' && game.abilities.shield.count > 0 && !game.abilities.shield.active) {
-            activateShield();
-            e.preventDefault();
-        }
-        if (e.key === 'Shift' && game.abilities.boost.count > 0 && !game.abilities.boost.active) {
-            activateBoost();
-            e.preventDefault();
-        }
-        if (e.key === 'Control' && game.abilities.slowMo.count > 0 && !game.abilities.slowMo.active) {
-            activateSlowMo();
+        if (e.key === ' ') {
+            activateNextAbility();
             e.preventDefault();
         }
     }
@@ -154,13 +149,13 @@ function drawRoad3D() {
     const roadRight = roadLeft + WIN_WIDTH;
     const centerX = CANVAS_WIDTH / 2;
     
-    // Road surface with perspective
+    // Road surface with perspective - extends to top
     game.ctx.fillStyle = '#333333';
     game.ctx.beginPath();
-    game.ctx.moveTo(centerX - 20, HORIZON_Y);
+    game.ctx.moveTo(centerX - 5, HORIZON_Y);  // Narrow at top
     game.ctx.lineTo(roadLeft, CANVAS_HEIGHT);
     game.ctx.lineTo(roadRight, CANVAS_HEIGHT);
-    game.ctx.lineTo(centerX + 20, HORIZON_Y);
+    game.ctx.lineTo(centerX + 5, HORIZON_Y);  // Narrow at top
     game.ctx.closePath();
     game.ctx.fill();
     
@@ -168,9 +163,9 @@ function drawRoad3D() {
     game.ctx.strokeStyle = '#00ffff';
     game.ctx.lineWidth = 2;
     game.ctx.beginPath();
-    game.ctx.moveTo(centerX - 20, HORIZON_Y);
+    game.ctx.moveTo(centerX - 5, HORIZON_Y);
     game.ctx.lineTo(roadLeft, CANVAS_HEIGHT);
-    game.ctx.moveTo(centerX + 20, HORIZON_Y);
+    game.ctx.moveTo(centerX + 5, HORIZON_Y);
     game.ctx.lineTo(roadRight, CANVAS_HEIGHT);
     game.ctx.stroke();
     
@@ -380,29 +375,75 @@ function drawOrbs() {
     });
 }
 
-// Abilities
+// Ability queue management
+function updateAbilityQueue() {
+    // Build queue from available abilities
+    game.abilityQueue = [];
+    
+    // Add abilities to queue based on count
+    for (let i = 0; i < game.abilities.shield.count; i++) {
+        game.abilityQueue.push('shield');
+    }
+    for (let i = 0; i < game.abilities.boost.count; i++) {
+        game.abilityQueue.push('boost');
+    }
+    for (let i = 0; i < game.abilities.slowMo.count; i++) {
+        game.abilityQueue.push('slowMo');
+    }
+}
+
+function activateNextAbility() {
+    updateAbilityQueue();
+    
+    if (game.abilityQueue.length === 0) return;
+    
+    // Get the first ability from queue
+    const abilityType = game.abilityQueue[0];
+    
+    // Activate the ability
+    switch (abilityType) {
+        case 'shield':
+            activateShield();
+            break;
+        case 'boost':
+            activateBoost();
+            break;
+        case 'slowMo':
+            activateSlowMo();
+            break;
+    }
+}
+
+// Individual ability activation functions
 function activateShield() {
+    if (game.abilities.shield.count <= 0) return;
+    
     game.abilities.shield.active = true;
-    game.abilities.shield.duration = 180;
+    game.abilities.shield.duration = 300; // 5 seconds at 60fps
     game.abilities.shield.count--;
     if (game.sounds.shield) game.sounds.shield();
 }
 
 function activateBoost() {
+    if (game.abilities.boost.count <= 0) return;
+    
     game.abilities.boost.active = true;
-    game.abilities.boost.duration = 120;
+    game.abilities.boost.duration = 300; // 5 seconds at 60fps
     game.abilities.boost.count--;
     if (game.sounds.boost) game.sounds.boost();
 }
 
 function activateSlowMo() {
+    if (game.abilities.slowMo.count <= 0) return;
+    
     game.abilities.slowMo.active = true;
-    game.abilities.slowMo.duration = 180;
+    game.abilities.slowMo.duration = 300; // 5 seconds at 60fps
     game.abilities.slowMo.count--;
     if (game.sounds.slowMo) game.sounds.slowMo();
 }
 
 function updateAbilities() {
+    // Update each ability independently - multiple can be active
     Object.keys(game.abilities).forEach(key => {
         const ability = game.abilities[key];
         if (ability.active && ability.duration > 0) {
@@ -434,8 +475,10 @@ function updateAbilityUI() {
         const counter = counters[key === 'slowMo' ? 'slow' : key];
         
         if (ability.active) {
-            counter.textContent = 'ACTIVE';
+            const timeLeft = Math.ceil(ability.duration / 60);
+            counter.textContent = `ACTIVE (${timeLeft}s)`;
             element.style.background = 'rgba(255,255,0,0.5)';
+            element.classList.add('ready');
         } else {
             counter.textContent = ability.count;
             if (ability.count > 0) {
@@ -447,6 +490,15 @@ function updateAbilityUI() {
             }
         }
     });
+    
+    // Update ability queue display
+    updateAbilityQueue();
+    const queueText = game.abilityQueue.length > 0 ? 
+        `Next: ${game.abilityQueue[0]} (${game.abilityQueue.length} total)` : 
+        'No abilities queued';
+    
+    // You can add this to the UI if you want to show the queue
+    // For now, it's just calculated for the activation system
 }
 
 // Particles
@@ -507,13 +559,14 @@ function updateScore() {
 function gameLoop() {
     if (!game.running) return;
     
-    // Calculate game speed
+    // Calculate game speed - abilities can stack
     game.gameSpeed = 1;
-    if (game.abilities.slowMo.active) game.gameSpeed = 0.3;
-    if (game.abilities.boost.active) game.gameSpeed = 2;
+    if (game.abilities.slowMo.active) game.gameSpeed *= 0.3;
+    if (game.abilities.boost.active) game.gameSpeed *= 2;
     
-    // Handle input
-    const moveSpeed = game.abilities.boost.active ? 6 : 4;
+    // Handle input - boost affects movement speed
+    let moveSpeed = 4;
+    if (game.abilities.boost.active) moveSpeed *= 1.5;
     
     if (game.keys['a'] || game.keys['arrowleft'] || game.keys['keya']) {
         if (game.carPos > 10) game.carPos -= moveSpeed;
@@ -620,6 +673,7 @@ function startGame() {
     // Clear arrays
     game.particles = [];
     game.orbs = [];
+    game.abilityQueue = [];
     
     // Initialize enemies
     game.enemyY = new Array(ENEMY_COUNT).fill(-30);
