@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Racing Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(45deg, #000428, #004e92);
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            text-align: center;
+            position: relative;
+        }
+        
+        canvas {
+            border: 2px solid #00ffff;
+            background: linear-gradient(180deg, #001122 0%, #003366 50%, #001122 100%);
+            box-shadow: 0 0 20px #00ffff, inset 0 0 20px rgba(0,255,255,0.1);
+            border-radius: 10px;
+        }
+        
+        .controls {
+            margin-top: 20px;
+            font-size: 14px;
+            text-shadow: 0 0 10px #00ffff;
+        }
+        
+        .score {
+            font-size: 18px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px #00ff00;
+        }
+        
+        .abilities {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 10px;
+        }
+        
+        .ability {
+            padding: 5px 10px;
+            border: 1px solid #00ffff;
+            border-radius: 5px;
+            background: rgba(0,255,255,0.1);
+            font-size: 12px;
+            text-shadow: 0 0 5px #00ffff;
+        }
+        
+        .ability.ready {
+            background: rgba(0,255,0,0.3);
+            border-color: #00ff00;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border: 2px solid #fff;
+            text-align: center;
+        }
+        
+        .menu button {
+            display: block;
+            width: 200px;
+            margin: 10px auto;
+            padding: 10px;
+            background: #333;
+            color: #fff;
+            border: 1px solid #fff;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        
+        .menu button:hover {
+            background: #555;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="score">Score: <span id="score">0</span></div>
+        <canvas id="gameCanvas" width="560" height="400"></canvas>
+        <div class="abilities">
+            <div class="ability" id="shield">Shield Orbs: <span id="shieldCooldown">0</span></div>
+            <div class="ability" id="boost">Boost Orbs: <span id="boostCooldown">0</span></div>
+            <div class="ability" id="slow">Slow Orbs: <span id="slowCooldown">0</span></div>
+        </div>
+        <div class="controls">
+            <p>Controls: A/← - Left | D/→ - Right | SPACE - Shield | SHIFT - Boost | CTRL - Slow-Mo | ESC - Menu</p>
+            <p>Collect glowing orbs on the road to gain abilities!</p>
+        </div>
+        
+        <div id="menu" class="menu">
+            <h2>CAR RACING GAME</h2>
+            <button onclick="startGame()">Start Game</button>
+            <button onclick="showInstructions()">Instructions</button>
+            <button onclick="window.close()">Quit</button>
+        </div>
+        
+        <div id="instructions" class="menu hidden">
+            <h2>INSTRUCTIONS</h2>
+            <p><strong>Movement:</strong></p>
+            <p>• A/← - Move left | D/→ - Move right</p>
+            <p><strong>Orb Collection:</strong></p>
+            <p>• Cyan orbs = Shield ability</p>
+            <p>• Orange orbs = Boost ability</p>
+            <p>• Purple orbs = Slow-Mo ability</p>
+            <p><strong>Using Abilities:</strong></p>
+            <p>• SPACE - Shield (blocks damage for 3s)</p>
+            <p>• SHIFT - Boost (double speed for 2s)</p>
+            <p>• CTRL - Slow-Mo (slows enemies for 3s)</p>
+            <p><strong>Objective:</strong></p>
+            <p>• Avoid red enemy cars</p>
+            <p>• Collect orbs to gain abilities</p>
+            <p>• Use abilities strategically to survive</p>
+            <p>• ESC - Return to menu</p>
+            <button onclick="showMenu()">Back to Menu</button>
+        </div>
+        
+        <div id="gameOver" class="menu hidden">
+            <h2>GAME OVER!</h2>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <button onclick="startGame()">Play Again</button>
+            <button onclick="showMenu()">Main Menu</button>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>

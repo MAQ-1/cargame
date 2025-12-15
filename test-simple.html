@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Car Game Test</title>
+    <style>
+        body { margin: 0; padding: 20px; background: #000; color: #fff; font-family: monospace; }
+        canvas { border: 2px solid #fff; background: #111; }
+    </style>
+</head>
+<body>
+    <h2>Simple Car Game Test</h2>
+    <canvas id="testCanvas" width="560" height="400"></canvas>
+    <p>Use A/D keys to move. This is a simplified version to test basic functionality.</p>
+    
+    <script>
+        let canvas, ctx;
+        let carPos = 240;
+        let gameRunning = false;
+        
+        function init() {
+            canvas = document.getElementById('testCanvas');
+            ctx = canvas.getContext('2d');
+            
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'a' || e.key === 'A') carPos -= 5;
+                if (e.key === 'd' || e.key === 'D') carPos += 5;
+                if (e.key === ' ') startTest();
+            });
+            
+            startTest();
+        }
+        
+        function startTest() {
+            gameRunning = true;
+            gameLoop();
+        }
+        
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            // Clear canvas
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, 560, 400);
+            
+            // Draw simple car
+            ctx.fillStyle = '#00ff00';
+            ctx.fillRect(carPos, 350, 30, 20);
+            
+            // Draw road
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(50, 0, 460, 400);
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
